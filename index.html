@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Final Exam Invigilation</title>
+<script src="config.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --ink:#1d2433; --muted:#667085; --line:#e3e6eb;
+    --brand:#7a1f2b; --brand-soft:#f6e9eb; --accent:#1f5fae; --hl:#fff3bf;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--brand);color:#fff;padding:18px 24px 14px}
+  header h1{margin:0;font-size:22px;font-weight:600}
+  header .sub{opacity:.85;font-size:13px;margin-top:2px}
+  .wrap{padding:16px 24px 40px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:12px}
+  .toolbar input[type=search]{flex:1 1 260px;min-width:200px;padding:8px 10px;border:1px solid var(--line);border-radius:7px;font:inherit}
+  .toolbar select{padding:7px 8px;border:1px solid var(--line);border-radius:7px;font:inherit;background:#fff}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:7px;padding:7px 12px;color:var(--ink)}
+  button:hover{background:#f0f2f5}
+  button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  button.primary:hover{filter:brightness(1.1)}
+  .status{font-size:12px;color:var(--muted);margin-left:auto;text-align:right}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .chip{background:var(--brand-soft);color:var(--brand);border-radius:999px;padding:3px 6px 3px 10px;font-size:12px;display:flex;align-items:center;gap:4px}
+  .chip b{font-weight:600}
+  .chip button{border:0;background:transparent;padding:0 4px;color:var(--brand);font-size:14px;line-height:1}
+  .summary{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-width:120px}
+  .stat .n{font-size:20px;font-weight:600}
+  .stat .l{font-size:12px;color:var(--muted)}
+  .tablebox{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:calc(100vh - 230px)}
+  table{border-collapse:separate;border-spacing:0;width:100%}
+  th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:nowrap}
+  td.wrap-cell{white-space:normal;min-width:220px}
+  th{position:sticky;top:0;background:#fafbfc;z-index:2;font-weight:600;font-size:13px;border-bottom:2px solid var(--line)}
+  th .h{display:flex;align-items:center;gap:6px}
+  th .lbl{cursor:pointer;user-select:none}
+  th .lbl:hover{color:var(--accent)}
+  th .fbtn{padding:1px 6px;font-size:11px;border-radius:5px;color:var(--muted)}
+  th .fbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  th .sort{font-size:10px;color:var(--accent)}
+  tbody tr:nth-child(even) td{background:#fbfbfd}
+  tbody tr:hover td{background:#eef4fc}
+  tbody tr.grp td{border-top:2px solid #cfd5de}
+  tfoot td{position:sticky;bottom:0;background:#fafbfc;font-weight:600;border-top:2px solid var(--line)}
+  mark{background:var(--hl);padding:0}
+  .empty{padding:40px;text-align:center;color:var(--muted)}
+  /* filter popover */
+  .pop{position:fixed;z-index:50;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(20,30,50,.18);width:290px;display:none;flex-direction:column}
+  .pop.open{display:flex}
+  .pop .ph{padding:10px 12px 6px;font-weight:600}
+  .pop .sortrow{display:flex;gap:6px;padding:0 12px 8px}
+  .pop .sortrow button{flex:1;font-size:12px;padding:5px}
+  .pop input{margin:0 12px 6px;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font:inherit}
+  .pop .list{max-height:280px;overflow:auto;padding:4px 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .pop label{display:flex;gap:8px;align-items:flex-start;padding:3px 0;cursor:pointer;font-size:13px}
+  .pop label .c{margin-left:auto;color:var(--muted);font-size:11px}
+  .pop label.all{font-weight:600}
+  .pop .pf{display:flex;justify-content:space-between;gap:6px;padding:10px 12px}
+  /* loader / file picker panel */
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:28px;text-align:center;max-width:720px;margin:30px auto}
+  .panel h2{margin-top:0;color:var(--brand)}
+  .panel code{background:#f0f2f5;padding:2px 6px;border-radius:5px}
+  .drop{border:2px dashed #c7ccd5;border-radius:10px;padding:24px;margin-top:16px;color:var(--muted)}
+  .drop.over{border-color:var(--accent);background:#eef4fc}
+  .hidden{display:none !important}
+  @media print{
+    header{background:#fff;color:#000;padding:0 0 8px}
+    .toolbar,.chips,th .fbtn,.pop{display:none !important}
+    .tablebox{max-height:none;overflow:visible;border:0}
+    th,td{white-space:normal;font-size:10px;padding:3px 4px}
+    th,tfoot td{position:static}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Final Exam Invigilation</h1>
+  <div class="sub" id="subtitle"></div>
+</header>
+
+<div class="wrap">
+  <!-- Shown when the Excel file cannot be read automatically -->
+  <div class="panel hidden" id="loadPanel">
+    <h2>Load the Excel file</h2>
+    <p id="loadMsg"></p>
+    <p><button class="primary" id="pickBtn">Choose Excel file…</button>
+       <button class="hidden" id="reconnectBtn"></button></p>
+    <div class="drop" id="drop">…or drag &amp; drop the <b>.xlsx</b> file here</div>
+    <p style="font-size:12px;color:var(--muted);margin-top:18px">
+      Tip: double-click <code>Start_Website.bat</code> in this folder and the page
+      will always read the Excel file directly and refresh itself when the file changes.
+    </p>
+    <input type="file" id="fileInput" accept=".xlsx,.xlsm,.xls,.csv" class="hidden">
+  </div>
+
+  <div id="app" class="hidden">
+    <div class="toolbar">
+      <input type="search" id="q" placeholder="Search all columns… (e.g. a name, course, room)">
+      <select id="sheetSel" title="Sheet"></select>
+      <button id="clearBtn">Clear filters</button>
+      <button id="reloadBtn" title="Read the Excel file again">↻ Reload</button>
+      <button id="csvBtn" title="Download the rows currently shown">Export CSV</button>
+      <button id="printBtn">Print</button>
+      <div class="status" id="status"></div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="summary" id="summary"></div>
+    <div class="tablebox">
+      <table>
+        <thead id="thead"></thead>
+        <tbody id="tbody"></tbody>
+        <tfoot id="tfoot"></tfoot>
+      </table>
+      <div class="empty hidden" id="empty">No rows match the current filters.</div>
+    </div>
+  </div>
+</div>
+
+<div class="pop" id="pop">
+  <div class="ph" id="popTitle"></div>
+  <div class="sortrow">
+    <button data-dir="1">Sort A → Z</button>
+    <button data-dir="-1">Sort Z → A</button>
+  </div>
+  <input type="search" id="popSearch" placeholder="Search values…">
+  <div class="list" id="popList"></div>
+  <div class="pf">
+    <button id="popClear">Clear</button>
+    <span>
+      <button id="popCancel">Cancel</button>
+      <button class="primary" id="popOk">OK</button>
+    </span>
+  </div>
+</div>
+
+<script>
+(() => {
+  const CFG = Object.assign({excelFile:"", defaultSheet:"", title:"", autoRefreshSeconds:60}, window.SITE_CONFIG || {});
+  const $ = id => document.getElementById(id);
+  const BLANK = "(Blanks)";
+
+  // ---------- state ----------
+  let workbook = null, fileLabel = "", lastSig = "", fileHandle = null;
+  let sheetName = "";
+  let headers = [];      // column titles
+  let rows = [];         // [{cells:[{t:display, k:sortKey}], grp:Number}]
+  let multi = [];        // column holds comma-separated lists (e.g. invigilators)
+  let wide = [];         // column has long text -> allow wrapping
+  let numeric = [];      // numeric column -> show total
+  let filters = {};      // colIndex -> Set of allowed values
+  let search = "";
+  let sort = {col:-1, dir:1};
+
+  const norm = v => (v == null ? "" : String(v).replace(/\s+/g, " ").trim());
+  const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const tokens = (c, text) => {
+    if (!text) return [BLANK];
+    return multi[c] ? text.split(/\s*[,;]\s*/).filter(Boolean) : [text];
+  };
+
+  // ---------- loading ----------
+  async function loadFromUrl(silent) {
+    if (!CFG.excelFile) throw new Error("No excelFile set in config.js");
+    const url = encodeURI(CFG.excelFile) + (CFG.excelFile.includes("?") ? "&" : "?") + "t=" + Date.now();
+    const res = await fetch(url, {cache:"no-store"});
+    if (!res.ok) throw new Error("HTTP " + res.status + " while reading " + CFG.excelFile);
+    const buf = await res.arrayBuffer();
+    const sig = signature(buf);
+    if (silent && sig === lastSig) return false;
+    lastSig = sig;
+    const lm = res.headers.get("Last-Modified");
+    openWorkbook(buf, CFG.excelFile.split("/").pop(), lm ? new Date(lm) : null);
+    return true;
+  }
+
+  async function loadFromFile(file, silent) {
+    const buf = await file.arrayBuffer();
+    const sig = signature(buf) + file.lastModified;
+    if (silent && sig === lastSig) return false;
+    lastSig = sig;
+    openWorkbook(buf, file.name, new Date(file.lastModified));
+    return true;
+  }
+
+  function signature(buf) {
+    const a = new Uint8Array(buf); let h = 2166136261;
+    for (let i = 0; i < a.length; i += 7) { h ^= a[i]; h = Math.imul(h, 16777619); }
+    return a.length + ":" + (h >>> 0);
+  }
+
+  function openWorkbook(buf, name, modified) {
+    workbook = XLSX.read(buf, {type:"array"});
+    fileLabel = name + (modified ? " · saved " + modified.toLocaleString() : "");
+    const sel = $("sheetSel");
+    sel.innerHTML = workbook.SheetNames.map(n => `<option>${esc(n)}</option>`).join("");
+    sel.classList.toggle("hidden", workbook.SheetNames.length < 2);
+    const want = sheetName && workbook.SheetNames.includes(sheetName) ? sheetName
+               : workbook.SheetNames.includes(CFG.defaultSheet) ? CFG.defaultSheet
+               : workbook.SheetNames[0];
+    sel.value = want;
+    useSheet(want, true);
+    $("loadPanel").classList.add("hidden");
+    $("app").classList.remove("hidden");
+  }
+
+  function useSheet(name, keepFilters) {
+    const changed = name !== sheetName;
+    sheetName = name;
+    parseSheet(workbook.Sheets[name]);
+    if (changed || !keepFilters) restoreState();
+    // drop filters on columns that no longer exist
+    Object.keys(filters).forEach(k => { if (k >= headers.length) delete filters[k]; });
+    render();
+  }
+
+  // ---------- parse a sheet into headers + rows ----------
+  function parseSheet(ws) {
+    headers = []; rows = []; multi = []; wide = []; numeric = [];
+    if (!ws || !ws["!ref"]) return;
+    const R = XLSX.utils.decode_range(ws["!ref"]);
+    const cell = (r, c) => ws[XLSX.utils.encode_cell({r, c})];
+    const text = (r, c) => { const x = cell(r, c); return x ? norm(x.w != null ? x.w : x.v) : ""; };
+
+    // header row = first row (within the first 30) that has 3 or more filled cells
+    let hr = R.s.r;
+    for (let r = R.s.r; r <= Math.min(R.e.r, R.s.r + 30); r++) {
+      let n = 0; for (let c = R.s.c; c <= R.e.c; c++) if (text(r, c)) n++;
+      if (n >= 3) { hr = r; break; }
+    }
+    // title lines above the header
+    const titles = [];
+    for (let r = R.s.r; r < hr; r++) for (let c = R.s.c; c <= R.e.c; c++) { const t = text(r, c); if (t) titles.push(t); }
+
+    // columns: keep any column with a header or with data
+    const cols = [];
+    for (let c = R.s.c; c <= R.e.c; c++) {
+      let has = !!text(hr, c);
+      for (let r = hr + 1; !has && r <= R.e.r; r++) if (text(r, c)) has = true;
+      if (has) cols.push(c);
+    }
+    headers = cols.map((c, i) => text(hr, c) || "Column " + (i + 1));
+
+    // data rows (blank rows in the sheet mark a new group)
+    let grp = 0, prevBlank = true;
+    for (let r = hr + 1; r <= R.e.r; r++) {
+      const cells = cols.map(c => {
+        const x = cell(r, c);
+        const t = x ? norm(x.w != null ? x.w : x.v) : "";
+        let k = t.toLowerCase();
+        if (x && x.t === "n") k = x.v; else if (x && x.t === "d") k = +x.v;
+        return {t, k};
+      });
+      if (cells.every(x => !x.t)) { prevBlank = true; continue; }
+      if (prevBlank) grp++;
+      prevBlank = false;
+      rows.push({cells, grp});
+    }
+
+    headers.forEach((h, i) => {
+      const vals = rows.map(r => r.cells[i].t).filter(Boolean);
+      const commas = vals.filter(v => v.includes(",")).length;
+      multi[i] = vals.length > 0 && commas / vals.length > 0.3 && !/name|title/i.test(h);
+      const avg = vals.reduce((s, v) => s + v.length, 0) / (vals.length || 1);
+      wide[i] = avg > 28;
+      numeric[i] = vals.length > 0 && rows.every(r => !r.cells[i].t || typeof r.cells[i].k === "number")
+                   && /nbr|number|count|total|students|stds|qty/i.test(h);
+    });
+
+    $("title").textContent = CFG.title || titles[titles.length - 1] || "Final Exam Invigilation";
+    $("subtitle").textContent = (CFG.title ? titles : titles.slice(0, -1)).join(" · ");
+    document.title = $("title").textContent;
+  }
+
+  // ---------- filtering ----------
+  function rowPasses(row, skipCol) {
+    for (const k in filters) {
+      const c = +k; if (c === skipCol) continue;
+      const set = filters[k];
+      if (!tokens(c, row.cells[c].t).some(t => set.has(t))) return false;
+    }
+    if (search) {
+      const terms = search.toLowerCase().split(/\s+/).filter(Boolean);
+      const hay = row.cells.map(x => x.t).join(" \u0001 ").toLowerCase();
+      if (!terms.every(t => hay.includes(t))) return false;
+    }
+    return true;
+  }
+
+  function visibleRows() {
+    let out = rows.filter(r => rowPasses(r, -1));
+    if (sort.col >= 0) {
+      const c = sort.col, d = sort.dir;
+      out = out.slice().sort((a, b) => {
+        const x = a.cells[c].k, y = b.cells[c].k;
+        if (x === "" && y !== "") return 1;
+        if (y === "" && x !== "") return -1;
+        if (typeof x === "number" && typeof y === "number") return (x - y) * d;
+        return String(x).localeCompare(String(y), undefined, {numeric:true}) * d;
+      });
+    }
+    return out;
+  }
+
+  // ---------- rendering ----------
+  function render() {
+    renderHead();
+    const vis = visibleRows();
+    const terms = search.toLowerCase().split(/\s+/).filter(Boolean);
+    const hl = s => {
+      let h = esc(s);
+      if (!terms.length || !s) return h;
+      const re = new RegExp("(" + terms.map(t => esc(t).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "gi");
+      return h.replace(re, "<mark>$1</mark>");
+    };
+    let prevGrp = null;
+    $("tbody").innerHTML = vis.map(r => {
+      const cls = sort.col < 0 && prevGrp !== null && r.grp !== prevGrp ? ' class="grp"' : "";
+      prevGrp = r.grp;
+      return `<tr${cls}>` + r.cells.map((x, i) => `<td${wide[i] ? ' class="wrap-cell"' : ""}>${hl(x.t)}</td>`).join("") + "</tr>";
+    }).join("");
+    $("empty").classList.toggle("hidden", vis.length > 0);
+
+    // totals footer for numeric columns
+    if (numeric.some(Boolean)) {
+      $("tfoot").innerHTML = "<tr>" + headers.map((h, i) => {
+        if (i === 0) return "<td>Total</td>";
+        if (!numeric[i]) return "<td></td>";
+        return "<td>" + vis.reduce((s, r) => s + (typeof r.cells[i].k === "number" ? r.cells[i].k : 0), 0) + "</td>";
+      }).join("") + "</tr>";
+    } else $("tfoot").innerHTML = "";
+
+    renderChips();
+    renderSummary(vis);
+    $("status").innerHTML = esc(fileLabel) + "<br>Loaded " + new Date().toLocaleTimeString();
+    saveState();
+  }
+
+  function renderHead() {
+    $("thead").innerHTML = "<tr>" + headers.map((h, i) => `
+      <th><div class="h">
+        <span class="lbl" data-sort="${i}" title="Click to sort">${esc(h)}</span>
+        ${sort.col === i ? `<span class="sort">${sort.dir > 0 ? "▲" : "▼"}</span>` : ""}
+        <button class="fbtn${filters[i] ? " on" : ""}" data-filter="${i}" title="Filter ${esc(h)}">▼</button>
+      </div></th>`).join("") + "</tr>";
+  }
+
+  function renderChips() {
+    const parts = Object.keys(filters).map(k => {
+      const vals = [...filters[k]];
+      const shown = vals.length > 3 ? vals.slice(0, 3).join(", ") + ` +${vals.length - 3}` : vals.join(", ");
+      return `<span class="chip"><b>${esc(headers[k])}:</b> ${esc(shown)}<button data-unfilter="${k}" title="Remove">×</button></span>`;
+    });
+    if (search) parts.push(`<span class="chip"><b>Search:</b> ${esc(search)}<button data-unsearch title="Remove">×</button></span>`);
+    $("chips").innerHTML = parts.join("");
+  }
+
+  function renderSummary(vis) {
+    const stats = [[vis.length, "rows shown (of " + rows.length + ")"]];
+    const find = re => headers.findIndex(h => re.test(h));
+    const course = find(/course\s*no|course\s*code/i);
+    if (course >= 0) stats.push([new Set(vis.map(r => r.cells[course].t).filter(Boolean)).size, "courses"]);
+    headers.forEach((h, i) => {
+      if (numeric[i]) stats.push([vis.reduce((s, r) => s + (typeof r.cells[i].k === "number" ? r.cells[i].k : 0), 0), h]);
+    });
+    const inv = multi.findIndex(Boolean);
+    if (inv >= 0) {
+      const people = new Set(); vis.forEach(r => tokens(inv, r.cells[inv].t).forEach(t => t !== BLANK && people.add(t)));
+      stats.push([people.size, "different " + headers[inv].toLowerCase()]);
+    }
+    $("summary").innerHTML = stats.map(([n, l]) => `<div class="stat"><div class="n">${n}</div><div class="l">${esc(l)}</div></div>`).join("");
+  }
+
+  // ---------- filter popover ----------
+  let popCol = -1, popSel = null, popOpts = [];
+  function openPop(col, anchor) {
+    popCol = col;
+    const counts = new Map();
+    rows.forEach(r => { if (rowPasses(r, col)) tokens(col, r.cells[col].t).forEach(t => counts.set(t, (counts.get(t) || 0) + 1)); });
+    // also keep currently-selected values visible even if count is 0
+    if (filters[col]) filters[col].forEach(v => { if (!counts.has(v)) counts.set(v, 0); });
+    const keyOf = v => { const r = rows.find(r => r.cells[col].t === v); return r ? r.cells[col].k : v.toLowerCase(); };
+    popOpts = [...counts.keys()].sort((a, b) => {
+      if (a === BLANK) return 1; if (b === BLANK) return -1;
+      const x = multi[col] ? a.toLowerCase() : keyOf(a), y = multi[col] ? b.toLowerCase() : keyOf(b);
+      if (typeof x === "number" && typeof y === "number") return x - y;
+      return String(x).localeCompare(String(y), undefined, {numeric:true});
+    }).map(v => ({v, n: counts.get(v)}));
+    popSel = new Set(filters[col] ? filters[col] : popOpts.map(o => o.v));
+    $("popTitle").textContent = "Filter: " + headers[col] + (multi[col] ? "  (any listed name)" : "");
+    $("popSearch").value = "";
+    drawPopList();
+    const pop = $("pop"); pop.classList.add("open");
+    const b = anchor.getBoundingClientRect();
+    const left = Math.min(Math.max(8, b.left - 120), window.innerWidth - pop.offsetWidth - 8);
+    const top = Math.min(b.bottom + 6, window.innerHeight - pop.offsetHeight - 8);
+    pop.style.left = left + "px"; pop.style.top = Math.max(8, top) + "px";
+    $("popSearch").focus();
+  }
+  function drawPopList() {
+    const q = $("popSearch").value.toLowerCase();
+    const list = popOpts.filter(o => o.v.toLowerCase().includes(q));
+    const allOn = list.length > 0 && list.every(o => popSel.has(o.v));
+    $("popList").innerHTML =
+      `<label class="all"><input type="checkbox" data-all ${allOn ? "checked" : ""}> (Select all${q ? " shown" : ""})</label>` +
+      list.map(o => `<label><input type="checkbox" data-v="${esc(o.v)}" ${popSel.has(o.v) ? "checked" : ""}> <span>${esc(o.v)}</span><span class="c">${o.n}</span></label>`).join("");
+  }
+  function closePop() { $("pop").classList.remove("open"); popCol = -1; }
+
+  $("popSearch").addEventListener("input", drawPopList);
+  $("popSearch").addEventListener("keydown", e => {
+    if (e.key === "Enter") {             // Enter = keep only the values matching the search
+      const q = $("popSearch").value.toLowerCase();
+      if (q) popSel = new Set(popOpts.filter(o => o.v.toLowerCase().includes(q)).map(o => o.v));
+      $("popOk").click();
+    }
+    if (e.key === "Escape") closePop();
+  });
+  $("popList").addEventListener("change", e => {
+    const t = e.target;
+    if (t.hasAttribute("data-all")) {
+      const q = $("popSearch").value.toLowerCase();
+      popOpts.filter(o => o.v.toLowerCase().includes(q)).forEach(o => t.checked ? popSel.add(o.v) : popSel.delete(o.v));
+      drawPopList();
+    } else if (t.dataset.v != null) {
+      t.checked ? popSel.add(t.dataset.v) : popSel.delete(t.dataset.v);
+      drawPopList();
+    }
+  });
+  $("popOk").onclick = () => {
+    const all = popOpts.every(o => popSel.has(o.v));
+    if (all) delete filters[popCol]; else filters[popCol] = new Set(popSel);
+    closePop(); render();
+  };
+  $("popClear").onclick = () => { delete filters[popCol]; closePop(); render(); };
+  $("popCancel").onclick = closePop;
+  document.querySelectorAll(".pop .sortrow button").forEach(b => b.onclick = () => {
+    sort = {col: popCol, dir: +b.dataset.dir}; closePop(); render();
+  });
+  document.addEventListener("mousedown", e => {
+    if (popCol >= 0 && !$("pop").contains(e.target) && !e.target.closest("[data-filter]")) closePop();
+  });
+
+  // ---------- table header / chips clicks ----------
+  $("thead").addEventListener("click", e => {
+    const f = e.target.closest("[data-filter]");
+    if (f) { const c = +f.dataset.filter; popCol === c ? closePop() : openPop(c, f); return; }
+    const s = e.target.closest("[data-sort]");
+    if (s) {
+      const c = +s.dataset.sort;
+      sort = sort.col !== c ? {col:c, dir:1} : sort.dir === 1 ? {col:c, dir:-1} : {col:-1, dir:1};
+      render();
+    }
+  });
+  $("chips").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.unfilter != null) delete filters[b.dataset.unfilter];
+    if (b.hasAttribute("data-unsearch")) { search = ""; $("q").value = ""; }
+    render();
+  });
+
+  // ---------- toolbar ----------
+  let qTimer;
+  $("q").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(() => { search = $("q").value.trim(); render(); }, 150); });
+  $("sheetSel").onchange = () => useSheet($("sheetSel").value, false);
+  $("clearBtn").onclick = () => { filters = {}; search = ""; $("q").value = ""; sort = {col:-1, dir:1}; render(); };
+  $("reloadBtn").onclick = () => refresh(false);
+  $("printBtn").onclick = () => window.print();
+  $("csvBtn").onclick = () => {
+    const q = v => /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    const lines = [headers.map(q).join(",")].concat(visibleRows().map(r => r.cells.map(x => q(x.t)).join(",")));
+    const blob = new Blob(["﻿" + lines.join("\r\n")], {type:"text/csv;charset=utf-8"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = (sheetName || "data") + "_filtered.csv"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+
+  // ---------- remember filters between visits ----------
+  const stateKey = () => "invig:" + CFG.excelFile + ":" + sheetName;
+  function saveState() {
+    try {
+      const f = {}; for (const k in filters) f[k] = [...filters[k]];
+      localStorage.setItem(stateKey(), JSON.stringify({f, search, sort}));
+    } catch (e) {}
+  }
+  function restoreState() {
+    filters = {}; search = ""; sort = {col:-1, dir:1};
+    try {
+      const s = JSON.parse(localStorage.getItem(stateKey()) || "null");
+      if (s) {
+        for (const k in s.f) if (+k < headers.length) filters[k] = new Set(s.f[k]);
+        search = s.search || ""; sort = s.sort || sort;
+      }
+    } catch (e) {}
+    $("q").value = search;
+  }
+
+  // ---------- manual file choice (when the page is opened without the server) ----------
+  const idb = (mode, fn) => new Promise((res, rej) => {
+    const o = indexedDB.open("invig-site", 1);
+    o.onupgradeneeded = () => o.result.createObjectStore("h");
+    o.onsuccess = () => { const tx = o.result.transaction("h", mode); const r = fn(tx.objectStore("h")); tx.oncomplete = () => res(r && r.result); tx.onerror = () => rej(tx.error); };
+    o.onerror = () => rej(o.error);
+  });
+  async function useHandle(h) {
+    fileHandle = h;
+    await loadFromFile(await h.getFile(), false);
+    try { await idb("readwrite", s => s.put(h, "file")); } catch (e) {}
+  }
+  $("pickBtn").onclick = async () => {
+    if (window.showOpenFilePicker) {
+      try {
+        const [h] = await showOpenFilePicker({types:[{description:"Excel", accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx",".xlsm"]}}]});
+        await useHandle(h);
+      } catch (e) { if (e.name !== "AbortError") alert(e.message); }
+    } else $("fileInput").click();
+  };
+  $("fileInput").onchange = e => { const f = e.target.files[0]; if (f) loadFromFile(f, false); };
+  $("reconnectBtn").onclick = async () => {
+    const h = $("reconnectBtn")._h;
+    if ((await h.requestPermission({mode:"read"})) === "granted") await useHandle(h);
+  };
+  const drop = $("drop");
+  ["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", async e => {
+    const item = e.dataTransfer.items && e.dataTransfer.items[0];
+    if (item && item.getAsFileSystemHandle) { const h = await item.getAsFileSystemHandle(); if (h && h.kind === "file") return useHandle(h); }
+    const f = e.dataTransfer.files[0]; if (f) loadFromFile(f, false);
+  });
+
+  async function showLoadPanel(err) {
+    $("app").classList.add("hidden");
+    $("loadPanel").classList.remove("hidden");
+    const viaFile = location.protocol === "file:";
+    $("loadMsg").innerHTML = viaFile
+      ? "This page was opened directly from disk, so the browser does not allow it to read <code>" + esc(CFG.excelFile) + "</code> by itself."
+      : "Could not read <code>" + esc(CFG.excelFile) + "</code> (" + esc(err && err.message || "unknown error") + "). Check the file name in <code>config.js</code>.";
+    try {
+      const h = await idb("readonly", s => s.get("file"));
+      if (h && h.queryPermission) {
+        if ((await h.queryPermission({mode:"read"})) === "granted") return useHandle(h);
+        const b = $("reconnectBtn"); b._h = h; b.textContent = "Open last file: " + h.name; b.classList.remove("hidden");
+      }
+    } catch (e) {}
+  }
+
+  // ---------- refresh ----------
+  async function refresh(silent) {
+    try {
+      if (fileHandle) return await loadFromFile(await fileHandle.getFile(), silent);
+      if (location.protocol !== "file:" || !silent) return await loadFromUrl(silent);
+    } catch (e) {
+      if (!silent) { if (!workbook) showLoadPanel(e); else alert("Could not reload: " + e.message); }
+    }
+  }
+
+  async function start() {
+    if (typeof XLSX === "undefined") {
+      $("loadPanel").classList.remove("hidden");
+      $("loadMsg").textContent = "The spreadsheet reader library could not be downloaded. Please check the internet connection and refresh.";
+      return;
+    }
+    try { await loadFromUrl(false); }
+    catch (e) { await showLoadPanel(e); }
+    if (CFG.autoRefreshSeconds > 0) setInterval(() => { if (workbook && !document.hidden) refresh(true); }, CFG.autoRefreshSeconds * 1000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && workbook) refresh(true); });
+  }
+  start();
+})();
+</script>
+</body>
+</html>
