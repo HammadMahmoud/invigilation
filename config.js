@@ -4,7 +4,7 @@
 window.SITE_CONFIG = {
   // Path of the Excel file, relative to this website folder.
   // "../" means "the folder above" (the "Fall 2026" folder).
-  excelFile: "Dec_1_Final_Exam_Invigilator_Assignment_V3.xlsx",
+  excelFile: "Updated_Invigilation_FinalExamTimetable_2026-10_V3.xlsx",
 
   // Sheet to show first. If it does not exist, the first sheet is used.
   // (A drop-down on the page lets you switch to any other sheet.)
